@@ -97,6 +97,7 @@ a{color:inherit}
 .row .who b{font-weight:600}
 .row .fact{line-height:1.45;padding-top:3px}
 .row .fact b{display:block;font-weight:600}
+.row .fact.shut{color:#6b5f64}.row .fact.shut b{font-weight:500}
 @media(hover:hover) and (pointer:fine){.row:hover h3 a{background-size:100% 42%}}
 .keep{position:relative;z-index:1;width:44px;height:44px;display:grid;place-items:center;margin-top:-6px;border-radius:var(--r);transition:transform .12s var(--quick)}
 .keep:active{transform:scale(.9)}
@@ -187,11 +188,14 @@ footer .fine{margin-top:44px;font-size:15px;max-width:52em}
 .field input,.field textarea,.field select{width:100%;border:0;border-bottom:2px solid var(--ink);background:none;border-radius:0;padding:9px 0 10px;font-size:19px;line-height:1.4;outline:none}
 .field input::placeholder,.field textarea::placeholder{color:var(--ink);opacity:.62}
 .field input:focus-visible,.field textarea:focus-visible{box-shadow:0 3px 0 var(--ink)}
-.count{margin-top:clamp(34px,4vw,56px);font-weight:600;font-size:19px}
+.tally{margin-top:clamp(34px,4vw,56px);display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 28px}
+.count{font-weight:600;font-size:19px}
+.more[data-more],.more[data-type]{margin-top:22px}
+.alld{margin-top:clamp(26px,3vw,40px)}
 .group{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(0,8.8fr);gap:12px clamp(28px,4vw,64px);padding-top:clamp(40px,5vw,68px)}
 .group:first-of-type{padding-top:22px}
 .group>h2{font-size:clamp(1.6rem,2.3vw,2.1rem);line-height:1.12;position:sticky;top:92px;align-self:start;padding-top:17px}
-.group>h2 small{display:block;font:400 17px/1.5 var(--sans);letter-spacing:0;margin-top:6px}
+.group>h2 small{display:block;font:400 17px/1.5 var(--sans);letter-spacing:0;margin-top:6px}.group>h2 small.tip{font-size:16px;max-width:17em;margin-top:12px}
 .empty{padding:28px 0 0;max-width:34em}.empty h2{font-size:clamp(1.6rem,2.6vw,2.2rem);margin-bottom:12px}.empty .link{display:inline-block;margin-top:14px}
 .one{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4.4fr);gap:clamp(28px,6vw,100px);align-items:start}
 .back{display:inline-block;margin-bottom:clamp(22px,3vw,40px)}
