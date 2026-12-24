@@ -1,0 +1,211 @@
+(function(){
+'use strict';
+var D=window.WP.items,M=window.WP.map,$=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var nice=function(s){return esc(s).replace(/(\w)'(\w)/g,'$1\u2019$2').replace(/(\w)'/g,'$1\u2019')};
+var q=new URLSearchParams(location.search);
+var byId={};D.forEach(function(o){byId[o.id]=o});
+var WIDE={Countywide:1,'Across NC':1,National:1,Online:1};
+var LIKES=[['help','help people','likes helping people'],['outside','be outside'],['animals','work with animals'],['build','build things'],['art','make art or perform'],['science','do science'],['business','learn business'],['say','have a say'],['paid','earn some money'],['college','pay for college'],['anything','try anything']];
+var GR=[6,7,8,9,10,11,12],TH=function(g){return g+'th'};
+var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var day=function(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2])};
+var today=function(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+var gap=function(s){return Math.round((day(s)-today())/864e5)};
+var full=function(s){var d=day(s);return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()};
+var short=function(s){var d=day(s);return MON[d.getMonth()].slice(0,3)+' '+d.getDate()};
+var left=function(o){var n=gap(o.close||o.on);if(o.close)return n===0?'Closes today':n===1?'Closes tomorrow':'Closes in '+n+' days';return n===0?'Today':n===1?'Tomorrow':'In '+n+' days'};
+var live=function(o){var d=o.close||o.on;return d&&gap(d)>=0};
+var fits=function(o,g){return!g||(o.g[0]<=g&&g<=o.g[1])};
+var rank=function(a,b){return(live(b)?1:0)-(live(a)?1:0)||(b.pin||0)-(a.pin||0)};
+
+/* saved list, kept in this browser only */
+var KEY='wp-list',mine=function(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+var setMine=function(l){try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){}paintCount()};
+var paintCount=function(){var n=mine().filter(function(i){return byId[i]}).length;$$('[data-count]').forEach(function(e){e.textContent=n?' ('+n+')':''})};
+var toastT,toast=function(h){var t=$('.toast');if(!t)return;t.innerHTML=h;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},3200)};
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-keep]');if(!b)return;
+  var id=b.getAttribute('data-keep'),l=mine(),i=l.indexOf(id);i<0?l.push(id):l.splice(i,1);setMine(l);
+  $$('[data-keep="'+id+'"]').forEach(function(x){x.setAttribute('aria-pressed',i<0);if(x.classList.contains('btn'))x.textContent=i<0?'On your list':'Add to my list'});
+  toast(i<0?'Added to your list. <a href="list.html">See it</a>':'Taken off your list.');
+  if(document.body.dataset.page==='list')listPage();
+});
+
+/* one listing, as a row */
+var KEEP='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M3 1.5h14v20.5l-7-5.6-7 5.6z"/></svg>';
+var row=function(o,slim){
+  var h='<li class="row"><div><h3><a href="listing.html?id='+o.id+'">'+nice(o.t)+'</a></h3><p class="who">'+(slim?'':'<b>'+esc(o.town)+'</b>. ')+nice(o.who)+'</p></div>';
+  if(slim)return h+'</li>';
+  return h+'<p class="fact"><b>'+nice(o.k==='Scholarships'||!/^Free/.test(o.cost)?o.cost:'Free')+'</b>'+(live(o)&&o.close?left(o):nice(o.when))+'</p><button class="keep" data-keep="'+o.id+'" aria-pressed="'+(mine().indexOf(o.id)>=0)+'" aria-label="Keep '+esc(o.t)+' on my list">'+KEEP+'</button></li>';
+};
+
+/* fill-in-the-blank choice */
+var openPick=null;
+function picker(el,opts,val,cb,label){
+  var id='p'+Math.random().toString(36).slice(2,7),b=document.createElement('button'),u=document.createElement('ul'),at=0,type='',typeT;
+  el.classList.add('pick');el.innerHTML='';b.type='button';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
+  u.id=id;u.setAttribute('role','listbox');u.tabIndex=-1;u.setAttribute('aria-label',label);
+  opts.forEach(function(o,i){var l=document.createElement('li');l.setAttribute('role','option');l.id=id+'-'+i;l.textContent=o[1];l.dataset.i=i;u.appendChild(l)});
+  el.appendChild(b);el.appendChild(u);
+  var L=[].slice.call(u.children);
+  var move=function(i){at=(i+L.length)%L.length;L.forEach(function(l,j){l.classList.toggle('at',j===at)});b.setAttribute('aria-activedescendant',L[at].id);var l=L[at];if(l.offsetTop<u.scrollTop)u.scrollTop=l.offsetTop-8;else if(l.offsetTop+l.offsetHeight>u.scrollTop+u.clientHeight)u.scrollTop=l.offsetTop+l.offsetHeight-u.clientHeight+8};
+  var set=function(v,quiet){var i=opts.findIndex(function(o){return String(o[0])===String(v)});if(i<0)i=0;val=opts[i][0];b.textContent=opts[i][2]||opts[i][1];b.setAttribute('aria-label',label+': '+opts[i][1]);L.forEach(function(l,j){l.setAttribute('aria-selected',j===i)});at=i;if(!quiet)cb(val)};
+  var close=function(){el.classList.remove('open');b.setAttribute('aria-expanded','false');b.removeAttribute('aria-activedescendant');if(openPick===close)openPick=null};
+  var open=function(){if(openPick)openPick();openPick=close;u.style.left='0px';el.classList.add('open');b.setAttribute('aria-expanded','true');move(at);
+    if(getComputedStyle(u).position==='absolute'){var r=u.getBoundingClientRect(),o=r.right-(document.documentElement.clientWidth-16);if(o>0)u.style.left=-o+'px'}
+    else scrollBy({top:(el.closest('.say')||el).getBoundingClientRect().top-84,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+  b.addEventListener('click',function(){el.classList.contains('open')?close():open()});
+  u.addEventListener('mousemove',function(e){var l=e.target.closest('li');if(l&&+l.dataset.i!==at)move(+l.dataset.i)});
+  u.addEventListener('click',function(e){var l=e.target.closest('li');if(l){close();set(opts[+l.dataset.i][0]);b.focus({preventScroll:true})}});
+  b.addEventListener('keydown',function(e){
+    var on=el.classList.contains('open'),k=e.key;
+    if(!on&&(k==='ArrowDown'||k==='ArrowUp')){e.preventDefault();open();return}
+    if(!on)return;
+    if(k==='ArrowDown'){e.preventDefault();move(at+1)}else if(k==='ArrowUp'){e.preventDefault();move(at-1)}
+    else if(k==='Home'){e.preventDefault();move(0)}else if(k==='End'){e.preventDefault();move(L.length-1)}
+    else if(k==='Escape'){e.preventDefault();close()}else if(k==='Tab')close();
+    else if(k==='Enter'||k===' '){e.preventDefault();close();set(opts[at][0])}
+    else if(k.length===1){clearTimeout(typeT);type+=k.toLowerCase();typeT=setTimeout(function(){type=''},600);var i=opts.findIndex(function(o){return o[1].toLowerCase().indexOf(type)===0});if(i>=0)move(i)}
+  });
+  set(val,true);return{set:set,get:function(){return val}};
+}
+document.addEventListener('pointerdown',function(e){if(openPick&&!e.target.closest('.pick'))openPick()});
+
+/* calendar files */
+var pad=function(n){return(n<10?'0':'')+n},stamp=function(d){return''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
+var txt=function(s){return String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n')};
+function ics(list){
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wake Pathways//EN','CALSCALE:GREGORIAN'];
+  list.forEach(function(o){var d=day(o.close||o.on),n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+    L.push('BEGIN:VEVENT','UID:'+o.id+'@wakepathways','DTSTAMP:'+stamp(today())+'T120000Z','DTSTART;VALUE=DATE:'+stamp(d),'DTEND;VALUE=DATE:'+stamp(n),'SUMMARY:'+txt(o.t+(o.close?' closes':'')),'DESCRIPTION:'+txt(o.who+'. '+o.cost+'.\nCheck the official page: '+o.url),'URL:'+o.url,'BEGIN:VALARM','TRIGGER:-P3D','ACTION:DISPLAY','DESCRIPTION:'+txt(o.t),'END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download=list.length>1?'wake-pathways-dates.ics':list[0].id+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  toast(list.length>1?'Dates saved as a calendar file.':'Saved as a calendar file.');
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ics]');if(b)ics(b.dataset.ics.split(',').map(function(i){return byId[i]}))});
+var dated=function(){return D.filter(live).sort(function(a,b){return day(a.close||a.on)-day(b.close||b.on)})};
+
+/* photo swap */
+function swap(box,name,alt){
+  var cur=$('img:last-of-type',box);if(cur&&cur.dataset.n===name)return;
+  var im=new Image();im.dataset.n=name;im.alt=alt;im.sizes='(max-width:820px) 92vw, 38vw';im.srcset='img/'+name+'-700.webp 700w, img/'+name+'-1200.webp 1200w';im.src='img/'+name+'-700.webp';im.className='out';
+  box.dataset.want=name;
+  var show=function(){if(box.dataset.want!==name)return;box.appendChild(im);void im.offsetWidth;im.classList.remove('out');setTimeout(function(){$$('img',box).forEach(function(x){if(x!==im)x.remove()})},480)};
+  im.decode?im.decode().then(show,show):im.onload=show;
+}
+var ALT={help:'Two volunteers holding shovels after planting trees',outside:'Volunteers in waders working along a marsh',animals:'A teenager in a bucket hat holding a small brown dog',build:'Students standing around a workbench in a school shop',art:'Three students painting a mural together',science:'A student measuring liquid at a lab bench',business:'Students laughing around a meeting table',say:'Two student volunteers with badges at a public event',paid:'A teenager in a cap working a stall outdoors',college:'Two graduates in gowns holding up their caps',anything:'Four friends sitting on a wall and talking'};
+
+/* home */
+function home(){
+  var g=10,like='help',deal=0,out=$('#hits'),after=$('#after'),box=$('#shot');
+  var draw=function(){
+    var all=D.filter(function(o){return fits(o,g)&&(like==='anything'||o.in.indexOf(like)>=0)});
+    var set;
+    if(like==='anything'){all=all.filter(function(o){return o.pin});var s=deal*7+g;set=all.map(function(o,i){return[(Math.sin((i+1)*12.9898+s*78.233)*43758.5453)%1,o]}).sort(function(a,b){return a[0]-b[0]}).slice(0,5).map(function(x){return x[1]})}
+    else{var first={help:'Volunteering',animals:'Volunteering',paid:'Paid work',college:'Scholarships'}[like];set=all.sort(function(a,b){return(b.k===first?1:0)*(b.pin||0)-(a.k===first?1:0)*(a.pin||0)||rank(a,b)}).slice(0,5)}
+    var name=LIKES.find(function(l){return l[0]===like})[1],none=!all.length;
+    if(none)set=D.filter(function(o){return fits(o,g)&&o.pin&&o.k==='Volunteering'}).sort(rank).slice(0,4);
+    out.innerHTML=(none?'<li class="hs">'+(like==='paid'?'Nothing on our list pays before 9th grade.':'Everything on our list for college starts in 9th grade or later.')+' Here\u2019s what '+TH(g)+' graders can do now.</li>':'')+set.map(function(o){return row(o)}).join('');
+    if(like==='anything')after.innerHTML='<button class="btn" id="deal">Show me five more</button><a class="link" href="browse.html?grade='+g+'">See everything for '+TH(g)+' grade</a>';
+    else if(none)after.innerHTML='<a class="btn" href="browse.html?grade='+g+'">See everything for '+TH(g)+' grade</a>';
+    else if(all.length>5)after.innerHTML='<a class="btn" href="browse.html?grade='+g+'&like='+like+'">See all '+all.length+'</a>';
+    else after.innerHTML='<p>'+'That\u2019s all we have for '+TH(g)+' graders who want to '+name+'. If you know of another one, tell us.</p><a class="link" href="suggest.html">Suggest one</a>';
+    var d=$('#deal');if(d)d.onclick=function(){deal++;draw();$('#deal').focus({preventScroll:true})};
+    swap(box,like,ALT[like]);
+  };
+  picker($('#pg'),GR.map(function(n){return[n,TH(n)+' grade']}),g,function(v){g=+v;draw()},'Your grade');
+  picker($('#pl'),LIKES.map(function(l){return[l[0],l[1]]}),like,function(v){like=v;draw()},'What you would like to do');
+  draw();
+  setTimeout(function(){LIKES.forEach(function(l){var i=new Image();i.src='img/'+l[0]+'-700.webp'})},2500);
+
+  var ds=dated(),pickd=[];ds.forEach(function(o){if(pickd.length<5&&!pickd.some(function(p){return p.close&&p.close===o.close}))pickd.push(o)});
+  $('#dates').innerHTML=pickd.map(function(o){
+    var same=ds.filter(function(x){return x!==o&&x.close&&x.close===o.close}),ex=same.length?' Two more awards close the same day: '+same.map(function(x){return'<a class="link" href="listing.html?id='+x.id+'">'+nice(x.t)+'</a>'}).join(' and ')+'.':'';
+    if(same.length!==2)ex='';
+    return'<li class="date"><time datetime="'+(o.close||o.on)+'">'+short(o.close||o.on)+'</time><div><h3><a href="listing.html?id='+o.id+'">'+nice(o.t)+'</a></h3><p>'+nice(o.who)+'. '+(o.on?nice(o.when)+'.':nice(o.cost)+'.')+ex+'</p></div><div class="left"><b>'+left(o)+'</b><button class="link" data-ics="'+o.id+'">Add to my calendar</button></div></li>'}).join('');
+  var a=$('#allics');if(pickd.length>1){a.dataset.ics=ds.filter(function(o){return pickd.some(function(p){return p===o||(p.close&&p.close===o.close)})}).map(function(o){return o.id}).join(',')}else a.remove();
+  mapInit();
+}
+
+/* map */
+function mapInit(){
+  var el=$('#map'),names=Object.keys(M.towns),SH={'Wendell':[822,556],'Knightdale':[690,470],'Zebulon':[905,398],'Rolesville':[752,284],'Wake Forest':[668,176],'Cary':[262,520],'Apex':[172,604],'Garner':[530,668],'Fuquay-Varina':[300,836],'Raleigh':[490,430],'Morrisville':[226,424],'Holly Springs':[226,712]};
+  var of=function(t){return D.filter(function(o){return o.town===t}).sort(rank)};
+  var s='<svg viewBox="0 0 1000 '+M.h+'" role="img" aria-label="Map of the towns in Wake County"><path class="county" d="'+M.county+'"/>'+names.map(function(n){return'<path class="t" fill-rule="evenodd" data-t="'+n+'" d="'+M.towns[n].d+'"/>'}).join('')+'</svg>';
+  names.sort(function(a,b){return SH[a][1]-SH[b][1]}).forEach(function(n){var c=of(n).length;s+='<button type="button" data-t="'+n+'" style="left:'+SH[n][0]/10+'%;top:'+SH[n][1]/M.h*100+'%" aria-label="'+n+', '+c+(c===1?' listing':' listings')+'">'+n+(c?' '+c:'')+'</button>'});
+  el.innerHTML=s;
+  var go=function(t){
+    $$('[data-t]',el).forEach(function(x){var on=x.dataset.t===t;x.classList.toggle('on',on);if(x.tagName==='BUTTON')x.setAttribute('aria-pressed',on)});
+    var l=of(t);
+    $('#town').innerHTML='<h3>'+t+'</h3>'+(l.length?'<ul class="rows">'+l.slice(0,4).map(function(o){return row(o,1)}).join('')+'</ul>'+(l.length>4?'<a class="link" href="browse.html?town='+encodeURIComponent(t)+'">See all '+l.length+' in '+t+'</a>':''):'<p class="none">We have nothing listed in '+t+' yet. That doesn\u2019t mean there is nothing there. If you know a place that takes teenagers, send it to us and it can go on the map.</p><a class="link" href="suggest.html?town='+encodeURIComponent(t)+'">Suggest a place in '+t+'</a>');
+  };
+  el.addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(t)go(t.dataset.t)});
+  var hov=function(e,on){var t=e.target.closest&&e.target.closest('[data-t]');if(t){var p=$('path[data-t="'+t.dataset.t+'"]',el);p.classList.toggle('hov',on)}};
+  el.addEventListener('mouseover',function(e){hov(e,true)});el.addEventListener('mouseout',function(e){hov(e,false)});
+  go('Cary');
+}
+
+/* browse */
+function browse(){
+  var KS=['Volunteering','Internships','Paid work','Summer programs','Scholarships','Councils and clubs','Classes and events','Competitions'];
+  var KP={'Volunteering':'volunteering','Internships':'internships','Paid work':'paid jobs','Summer programs':'summer programs','Scholarships':'scholarships','Councils and clubs':'councils and clubs','Classes and events':'classes and events','Competitions':'competitions'};
+  var towns={};D.forEach(function(o){towns[o.town]=1});
+  var near=Object.keys(M.towns).filter(function(t){return towns[t]}).sort(),far=Object.keys(towns).filter(function(t){return near.indexOf(t)<0&&!WIDE[t]}).sort();
+  var st={type:q.get('type')||'',grade:+q.get('grade')||0,town:q.get('town')||'',price:q.get('price')||'',like:q.get('like')||'',q:q.get('q')||''};
+  var draw=function(){
+    var s=st.q.trim().toLowerCase(),r=D.filter(function(o){return(!st.type||o.k===st.type)&&fits(o,st.grade)&&(!st.town||o.town===st.town)&&(!st.price||o.free)&&(!st.like||o.in.indexOf(st.like)>=0)&&(!s||(o.t+' '+o.org+' '+o.sum+' '+o.town+' '+o.k).toLowerCase().indexOf(s)>=0)});
+    var p=new URLSearchParams;Object.keys(st).forEach(function(k){if(st[k])p.set(k,st[k])});try{history.replaceState(null,'',location.pathname+(String(p)?'?'+p:''))}catch(e){}
+    $('#count').textContent=r.length+(r.length===1?' result':' results')+(r.length===D.length?', which is everything we have':'');
+    $('#res').innerHTML=r.length?KS.map(function(k){var l=r.filter(function(o){return o.k===k}).sort(rank);return l.length?'<section class="group"><h2>'+k+'<small>'+l.length+(l.length===1?' listing':' listings')+'</small></h2><ul class="rows">'+l.map(function(o){return row(o)}).join('')+'</ul></section>':''}).join(''):'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town or grade. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Start over</button></div>';
+    var x=$('#reset');if(x)x.onclick=function(){location.href='browse.html'};
+  };
+  picker($('#ft'),[['','everything']].concat(KS.map(function(k){return[k,KP[k]]})),st.type,function(v){st.type=v;draw()},'Kind');
+  picker($('#fg'),[[0,'any grade']].concat(GR.map(function(n){return[n,TH(n)+' grade']})),st.grade,function(v){st.grade=+v;draw()},'Grade');
+  picker($('#fw'),[['','anywhere']].concat(near.concat(far).map(function(t){return[t,t,'in '+t]}),[['Countywide','all over the county'],['Across NC','across the state']]),st.town,function(v){st.town=v;draw()},'Town');
+  picker($('#fl'),[['','do anything']].concat(LIKES.slice(0,-1).map(function(l){return[l[0],l[1]]})),st.like,function(v){st.like=v;draw()},'What you would like to do');
+  picker($('#fp'),[['','at any price'],['free','for free']],st.price,function(v){st.price=v;draw()},'Price');
+  var i=$('#fq');i.value=st.q;i.addEventListener('input',function(){st.q=i.value;draw()});
+  draw();
+}
+
+/* one listing */
+function listing(){
+  var o=byId[q.get('id')],m=$('#one');
+  if(!o){m.innerHTML='<div class="empty"><h2>We can\u2019t find that one.</h2><p>It may have been taken off the list.</p><a class="link" href="browse.html">Browse everything</a></div>';return}
+  document.title=o.t+' | Wake Pathways';
+  var like=o.in[0]||'anything',k=mine().indexOf(o.id)>=0,past=(o.close||o.on)&&!live(o);
+  var F=[['Who',o.who],['When',o.when],o.close?['Closes',full(o.close)+(past?'. This date has passed':', '+left(o).replace('Closes ','')) ]:0,[o.k==='Scholarships'?'Worth':/^Paid/.test(o.cost)?'Pay':'Cost',o.cost],['Where',o.town]].filter(Boolean);
+  m.innerHTML='<a class="link back" href="browse.html?type='+encodeURIComponent(o.k)+'">All '+o.k.toLowerCase()+'</a><div class="one"><div><h1>'+nice(o.t)+'</h1>'+(o.org&&o.org!==o.t?'<p class="org">'+nice(o.org)+'</p>':'')+'<p class="sum">'+nice(o.sum)+'</p><dl class="facts">'+F.map(function(f){return'<div><dt>'+f[0]+'</dt><dd>'+nice(f[1])+'</dd></div>'}).join('')+'</dl><div class="acts"><a class="btn" href="'+esc(o.url)+'" target="_blank" rel="noopener">Go to the official page</a><button class="btn line" data-keep="'+o.id+'" aria-pressed="'+k+'">'+(k?'On your list':'Add to my list')+'</button>'+(live(o)?'<button class="btn line" data-ics="'+o.id+'">Add to my calendar</button>':'')+'</div><p class="note">We last checked this on '+full(o.ck)+'. Dates and rules change, so read the official page before you apply. <a class="link" href="mailto:wakepathways@gmail.com?subject='+encodeURIComponent('Something is off: '+o.t)+'">Tell us if something is wrong</a></p></div><figure class="shot"><img src="img/'+like+'-700.webp" srcset="img/'+like+'-700.webp 700w, img/'+like+'-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="'+ALT[like]+'"></figure></div>';
+  var sim=D.filter(function(x){return x!==o}).map(function(x){var s=(x.k===o.k?2:0)+(x.town===o.town?1.5:0)+x.in.filter(function(i){return o.in.indexOf(i)>=0}).length*1.6+(x.g[0]<=o.g[1]&&o.g[0]<=x.g[1]?1:0)+(x.pin?.6:0);return[s,x]}).sort(function(a,b){return b[0]-a[0]}).slice(0,4);
+  $('#more').innerHTML='<h2>You might also like</h2><ul class="rows">'+sim.map(function(x){return row(x[1])}).join('')+'</ul>';
+}
+
+/* saved */
+function listPage(){
+  var l=mine().map(function(i){return byId[i]}).filter(Boolean),m=$('#mine');
+  if(!l.length){m.innerHTML='<div class="empty"><p>Nothing here yet. Press the bookmark next to anything you like and it will wait for you on this page. You don\u2019t need an account. Your list stays in this browser.</p><a class="link" href="browse.html">Find something</a></div>';return}
+  var d=l.filter(live);
+  m.innerHTML='<div class="acts noprint"><button class="btn" id="copy">Copy my list</button><button class="btn line" id="print">Print it</button>'+(d.length?'<button class="btn line" data-ics="'+d.map(function(o){return o.id}).join(',')+'">Put the dates in my calendar</button>':'')+'</div><p class="note">Your list stays in this browser. Copy or print it to share with a parent or your counselor.</p><ul class="rows" style="margin-top:36px">'+l.map(function(o){return row(o)}).join('')+'</ul>';
+  $('#print').onclick=function(){print()};
+  $('#copy').onclick=function(){var t=l.map(function(o){return o.t+'\n'+o.who+'. '+o.cost+'. '+(live(o)&&o.close?'Closes '+full(o.close):o.when)+'.\n'+o.url}).join('\n\n');
+    var ok=function(){toast('Copied. Paste it in a text or email.')},no=function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
+    navigator.clipboard&&isSecureContext?navigator.clipboard.writeText(t).then(ok,no):no()};
+}
+
+/* suggest */
+function suggest(){
+  var f=$('#form');if(q.get('town'))f.town.value=q.get('town');
+  f.addEventListener('submit',function(e){e.preventDefault();
+    var body='Name: '+f.what.value+'\nLink: '+f.link.value+'\nTown: '+f.town.value+'\nWho it is for: '+f.who.value+'\nAnything else: '+f.note.value;
+    f.outerHTML='<div class="sent" tabindex="-1"><h2>This is a preview, so nothing was sent.</h2><p>On the live site this goes straight to us to check. For now, you can send the same thing by email.</p><a class="btn ink" href="mailto:wakepathways@gmail.com?subject='+encodeURIComponent('Suggestion: '+f.what.value)+'&body='+encodeURIComponent(body)+'">Open it in email</a></div>';$('.sent').focus()});
+}
+
+/* chrome */
+var top=$('.top'),on=function(){top.classList.toggle('solid',scrollY>6)};on();addEventListener('scroll',on,{passive:true});
+var sh=$('.sheet'),mb=$('.menu-b');
+if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttribute('aria-expanded',v);document.documentElement.style.overflow=v?'hidden':'';(v?$('button',sh):mb).focus({preventScroll:true})};sh.inert=true;mb.onclick=function(){tog(true)};$('button',sh).onclick=function(){tog(false)};sh.addEventListener('click',function(e){if(e.target.closest('a'))tog(false)});addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))tog(false)})}
+paintCount();
+({home:home,browse:browse,listing:listing,list:listPage,suggest:suggest}[document.body.dataset.page]||function(){})();
+$$('[data-total]').forEach(function(e){e.textContent=D.length});
+})();
