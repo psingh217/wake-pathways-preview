@@ -11,22 +11,24 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Besley.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NationalPark.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 </head>
 <body class="" data-page="browse">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="wrap"><a class="brand" href="index.html"><svg viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5 15 3.5l12 12" stroke-width="4"/><path d="M7.2 21.2 15 13.4l7.8 7.8" stroke-width="3"/><path d="M11 26 15 22l4 4" stroke-width="2.2"/></svg>Wake Pathways</a><nav class="nav" aria-label="Main"><a href="browse.html" aria-current="page">Browse</a><a href="index.html#coming-up">Dates</a><a href="index.html#near">Near you</a><a href="about.html">About</a><a href="list.html">My list<span class="n" data-count></span></a></nav><button class="menu-b" type="button" aria-expanded="false" aria-controls="sheet">Menu</button></div></header>
 <div class="sheet onsun" id="sheet"><div class="bar"><a class="brand" href="index.html"><svg viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5 15 3.5l12 12" stroke-width="4"/><path d="M7.2 21.2 15 13.4l7.8 7.8" stroke-width="3"/><path d="M11 26 15 22l4 4" stroke-width="2.2"/></svg>Wake Pathways</a><button class="menu-b" type="button">Close</button></div><nav aria-label="Menu"><a href="browse.html" aria-current="page">Browse</a><a href="index.html#coming-up">Dates</a><a href="index.html#near">Near you</a><a href="about.html">About</a><a href="list.html">My list<span class="n" data-count></span></a><a href="suggest.html">Suggest one</a></nav></div>
 <main id="main">
-<div class="page wrap"><h1 class="say small">Show me <span id="ft"></span> for <span id="fg"></span>, <span id="fw"></span>, <span id="fp"></span>. I’d like to <span id="fl"></span>.</h1>
+<div class="page wrap"><h1 class="say small">Show me <span id="ft"></span> for <span class="nb"><span id="fg"></span>,</span> <span class="nb"><span id="fw"></span>,</span> <span class="nb"><span id="fp"></span>.</span> I’d like to <span class="nb"><span id="fl"></span>.</span></h1>
 <div class="find-by"><label class="field"><span>Or search by name</span><input id="fq" type="search" placeholder="Habitat, coding, nursing" autocomplete="off"></label></div>
-<div class="tally"><p class="count" id="count" aria-live="polite"></p><button class="link" id="by">Show by deadline</button><button class="link" id="clear" type="button" hidden>Clear all</button></div><div id="res"></div></div>
+<div class="tally"><p class="count" id="count" aria-live="polite"></p><button class="link" id="by">Show by deadline</button><button class="link" id="clear" type="button" hidden>Clear all</button></div>
+<div class="mini" id="mini" role="group" aria-label="Your choices" inert><div class="wrap"><div class="scr"><span></span><span></span><span></span><span></span><span></span><button class="mq" id="mq" type="button" hidden><span></span><i aria-hidden="true"></i></button><button class="link" id="mclear" type="button" hidden>Clear all</button></div><p id="mcount"></p></div></div>
+<div id="res"></div></div>
 </main>
 <section class="close dark"><picture><source media="(max-width:640px)" srcset="img/dusk-m-720.webp 720w, img/dusk-m-1080.webp 1080w" sizes="100vw"><img src="img/dusk-1920.webp" srcset="img/dusk-1280.webp 1280w, img/dusk-1920.webp 1920w, img/dusk-2880.webp 2880w" sizes="100vw" width="2880" height="1920" loading="lazy" alt="The Raleigh skyline in silhouette against a pink sunset"></picture>
 <div class="wrap ask"><div class="in"><h2>Know something we’re missing?</h2><a class="btn" href="suggest.html">Suggest it</a></div></div></section>
 <footer class="dark"><div class="wrap"><div class="cols"><div><a class="brand" href="index.html"><svg viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15.5 15 3.5l12 12" stroke-width="4"/><path d="M7.2 21.2 15 13.4l7.8 7.8" stroke-width="3"/><path d="M11 26 15 22l4 4" stroke-width="2.2"/></svg>Wake Pathways</a><p>Things to do, join, apply for and get paid for, for middle and high school students in Wake County, North Carolina.</p></div><ul><li><a href="browse.html">Browse</a></li><li><a href="index.html#coming-up">Dates</a></li><li><a href="index.html#near">Near you</a></li><li><a href="list.html">My list</a></li></ul><ul><li><a href="about.html">About</a></li><li><a href="suggest.html">Suggest one</a></li><li><a href="about.html#photos">Photo credits</a></li><li><a href="mailto:wakepathways@gmail.com">Email us</a></li></ul></div><p class="fine">Wake Pathways is independent. We are not run by, or paid by, any school or program listed here, and the people in our photos have no connection to them. Always check the official page before you apply.</p></div></footer>
 <div class="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px">This site needs JavaScript to show the listings.</p></noscript>
-<script src="data.js?v=3"></script><script src="app.js?v=3"></script>
+<script src="data.js?v=4"></script><script src="app.js?v=4"></script>
 </body>
 </html>
