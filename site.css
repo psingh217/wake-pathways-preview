@@ -275,3 +275,5 @@ footer .fine{margin-top:44px;font-size:15px;max-width:52em}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 @media print{.top,.close,footer,.acts,.keep,.skip,.toast,.find-by,.noprint{display:none!important}.row{break-inside:avoid}body{font-size:12pt}}
+
+[hidden]{display:none!important}

@@ -164,19 +164,23 @@ function browse(){
     var one=!!st.type||!!s.length,head=function(h,n,l,more){return '<section class="group"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2><div><ul class="rows">'+l.map(function(o){return row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
     if(G)r.sort(rank);
-    $('#res').innerHTML=!r.length?'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town or grade. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Start over</button></div>':
+    $('#res').innerHTML=!r.length?'<div class="empty"><h2>Nothing fits all of that.</h2><p>Try a different town or grade. Most of what\u2019s in Raleigh is open to students from anywhere in the county.</p><button class="link" id="reset">Clear all</button></div>':
       G?Object.keys(G).sort(function(x,y){return when(G[x][0])<when(G[y][0])?-1:1}).map(function(k){return head(k,G[k].length,G[k].sort(rank))}).join(''):
       KS.map(function(k){var l=r.filter(function(o){return o.k===k}).sort(rank),n=one?cut:6;if(!l.length)return'';if(l.length<=n+2)n=l.length;
         return head(k,l.length,l.slice(0,n),l.length>n?(one?'<button class="btn line more" data-more>Show '+Math.min(30,l.length-n)+' more</button>':'<button class="btn line more" data-type="'+k+'">Show all '+l.length+'</button>'):'')}).join('');
     var by=$('#by');by.textContent=st.by?'Group by kind instead':'Show by deadline';
-    var x=$('#reset');if(x)x.onclick=function(){location.href='browse.html'};
+    var x=$('#reset');if(x)x.onclick=clear;
+    $('#clear').hidden=!r.length||!(st.type||st.grade||st.town||st.price||st.like||st.q);
   };
+  /* back to everything; the deadline view is a separate switch, so it stays as it was */
+  var clear=function(){st.type=st.town=st.price=st.like=st.q='';st.grade=0;cut=30;i.value='';fp.set('',true);fg.set(0,true);fw.set('',true);fl.set('',true);fr.set('',true);draw();$('#ft button').focus({preventScroll:true})};
   var fp=picker($('#ft'),[['','everything']].concat(KS.map(function(k){return[k,KP[k]]})),st.type,function(v){st.type=v;cut=30;draw()},'Kind');
-  picker($('#fg'),[[0,'any grade']].concat(GR.map(function(n){return[n,TH(n)+' grade']})),st.grade,function(v){st.grade=+v;draw()},'Grade');
-  picker($('#fw'),[['','anywhere']].concat(near.concat(['Durham','Chapel Hill']).map(function(t){return[t,t,'in '+t]}),[['Countywide','all over the county'],['Across NC','across the state'],['far','farther away in NC'],['Online','online'],['National','anywhere in the country']]),st.town,function(v){st.town=v;draw()},'Town');
-  picker($('#fl'),[['','do anything']].concat(LIKES.slice(0,-1).map(function(l){return[l[0],l[1]]})),st.like,function(v){st.like=v;draw()},'What you would like to do');
-  picker($('#fp'),[['','at any price'],['free','for free']],st.price,function(v){st.price=v;draw()},'Price');
+  var fg=picker($('#fg'),[[0,'any grade']].concat(GR.map(function(n){return[n,TH(n)+' grade']})),st.grade,function(v){st.grade=+v;draw()},'Grade');
+  var fw=picker($('#fw'),[['','anywhere']].concat(near.concat(['Durham','Chapel Hill']).map(function(t){return[t,t,'in '+t]}),[['Countywide','all over the county'],['Across NC','across the state'],['far','farther away in NC'],['Online','online'],['National','anywhere in the country']]),st.town,function(v){st.town=v;draw()},'Town');
+  var fl=picker($('#fl'),[['','do anything']].concat(LIKES.slice(0,-1).map(function(l){return[l[0],l[1]]})),st.like,function(v){st.like=v;draw()},'What you would like to do');
+  var fr=picker($('#fp'),[['','at any price'],['free','for free']],st.price,function(v){st.price=v;draw()},'Price');
   var i=$('#fq');i.value=st.q;i.addEventListener('input',function(){st.q=i.value;cut=30;draw()});
+  $('#clear').onclick=clear;
   $('#by').onclick=function(){st.by=st.by?'':'date';cut=30;draw()};
   $('#res').addEventListener('click',function(e){var m=e.target.closest('[data-more]'),t=e.target.closest('[data-type]');
     if(m){var n=$$('#res .row').length;cut+=30;draw();var a=$$('#res .row h3 a')[n];if(a)a.focus({preventScroll:true})}
