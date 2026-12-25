@@ -284,9 +284,9 @@ footer .fine{margin-top:44px;font-size:15px;max-width:52em}
 /* two or more picks run on like the rest of the sentence, with the marker under every line */
 .pick .z{white-space:nowrap}
 .say .pick.many,.say .pick.many>.blank{display:inline}
-.say .pick.many>.blank{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-block:0;--y:calc(100% - .295em);--s:linear-gradient(var(--sun),var(--sun));background:var(--s) 0 calc(var(--y) - 3px)/100% calc(.449em - 3px) no-repeat,var(--s) 50% var(--y)/calc(100% - 6px) 4px no-repeat,radial-gradient(circle at 100% 0,var(--sun) 2.8px,transparent 3.2px) 0 var(--y)/3px 3px no-repeat,radial-gradient(circle at 0 0,var(--sun) 2.8px,transparent 3.2px) 100% var(--y)/3px 3px no-repeat}
-.say .pick.many>.blank[aria-expanded=true]{background-size:100% calc(1.07em - 3px),calc(100% - 6px) 4px,3px 3px,3px 3px}
-@media(hover:hover) and (pointer:fine){.say .pick.many>.blank:hover{background-size:100% calc(1.07em - 3px),calc(100% - 6px) 4px,3px 3px,3px 3px}}
+.say .pick.many>.blank{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-block:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23fdc92f'%3E%3Crect width='100%25' height='100%25' rx='3'/%3E%3Crect width='100%25' height='50%25'/%3E%3C/g%3E%3C/svg%3E") 0 calc(100% - .295em)/100% .449em no-repeat}
+.say .pick.many>.blank[aria-expanded=true]{background-size:100% 1.07em}
+@media(hover:hover) and (pointer:fine){.say .pick.many>.blank:hover{background-size:100% 1.07em}}
 /* menus where you can pick more than one */
 .multi li{justify-content:flex-start!important;gap:0!important}
 .multi li>span{margin-left:auto;padding-left:34px}

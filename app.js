@@ -36,6 +36,10 @@ document.addEventListener('click',function(e){
   if(document.body.dataset.page==='list')listPage();
 });
 
+/* the last search in this tab, so a listing can lead back to it with every pick still in place */
+var sess=function(k,v){try{if(v===undefined)return JSON.parse(sessionStorage.getItem(k));sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
+var came=function(){try{var r=new URL(document.referrer);if(r.origin!==location.origin)return'';return/browse\.html$/.test(r.pathname)?r.search:/listing\.html$/.test(r.pathname)?sess('wp-from')||'':''}catch(e){return''}};
+
 /* one listing, as a row */
 var KEEP='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M3 1.5h14v20.5l-7-5.6-7 5.6z"/></svg>';
 var row=function(o,slim){
@@ -191,7 +195,10 @@ function browse(){
     ['like','What you would like to do',[['','do anything']].concat(LIKES.slice(0,-1).map(function(l){return[l[0],l[1]]}))]];
   var picks=function(n){var ok=F[n][2].map(function(o){return o[0]});return q.getAll(F[n][0]).filter(function(v,i,l){return v&&ok.indexOf(v)>=0&&l.indexOf(v)===i})};
   var st={type:picks(0),grade:+q.get('grade')||0,town:picks(2),price:q.get('price')||'',like:picks(4),q:q.get('q')||'',by:q.get('by')||''},has=function(k){return Array.isArray(st[k])?st[k].length>0:!!st[k]};
-  var hay=function(o){return o.hay||(o.hay=(o.t+' '+o.org+' '+o.sum+' '+o.who+' '+o.town+' '+o.k).toLowerCase())},ex={};
+  /* coming back: open the same "Show more" sections, then go to the listing they left from */
+  var last=sess('wp-search')||{},back=sess('wp-back');sess('wp-back',0);
+  var same=last.u===location.search,nav=(performance.getEntriesByType('navigation')[0]||{}).type;
+  var hay=function(o){return o.hay||(o.hay=(o.t+' '+o.org+' '+o.sum+' '+o.who+' '+o.town+' '+o.k).toLowerCase())},ex=same&&(back||nav==='back_forward')&&last.ex||{};
   /* a Wake County town also brings what runs all over the county */
   var wake=function(t){return near.indexOf(t)>=0};
   var pull=function(s){var w=s.q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);return D.filter(function(o){return(!s.type.length||s.type.indexOf(o.k)>=0)&&fits(o,s.grade)&&(!s.town.length||s.town.indexOf(o.town)>=0||o.town==='Countywide'&&s.town.some(wake)||far.indexOf(o.town)>=0&&s.town.indexOf('far')>=0)&&(!s.price||o.free)&&(!s.like.length||s.like.some(function(x){return o.in.indexOf(x)>=0}))&&w.every(function(x){return hay(o).indexOf(x)>=0})&&(!s.by||live(o))})};
@@ -201,6 +208,7 @@ function browse(){
   var draw=function(){
     var r=pull(st),n0=r.filter(function(o){return !cw(o)}).length,n1=r.length-n0;
     var p=new URLSearchParams;Object.keys(st).forEach(function(k){if(has(k))[].concat(st[k]).forEach(function(v){p.append(k,v)})});try{history.replaceState(null,'',location.pathname+(String(p)?'?'+p:''))}catch(e){}
+    last={u:String(p)?'?'+p:'',n:r.length,ex:ex,at:last.at};sess('wp-search',last);
     $('#count').textContent=tally(r.length)+(r.length===D.length?', which is everything we have':st.town.some(wake)&&r.length?n1?', '+(n0||'none')+' '+where()+(n0||st.town.length>1?'':' itself')+' and '+n1+' all over the county':', all '+where():'');$('#mcount').textContent=tally(r.length);
     var one=has('type')||!!st.q.trim(),base=st.type.length>1?12:one?30:6,head=function(h,n,l,more){return '<section class="group" data-k="'+h+'"><h2>'+h+'<small>'+n+(n===1?' listing':' listings')+'</small>'+(h==='Paid work'?'<small class="tip">Under 18, you also need a <a class="link" href="https://www.labor.nc.gov/workplace-rights/youth-employment-rules/apply-youth-employment-certificate" target="_blank" rel="noopener">state work permit</a>.</small>':'')+'</h2><div><ul class="rows">'+l.map(function(o,i){return(!st.by&&cw(o)&&(!i||!cw(l[i-1]))?'<li class="hs cw">All over the county</li>':'')+row(o)}).join('')+'</ul>'+(more||'')+'</div></section>'};
     var G=st.by?r.reduce(function(m,o){var d=day(when(o)),k=MON[d.getMonth()]+(d.getFullYear()===today().getFullYear()?'':' '+d.getFullYear());(m[k]=m[k]||[]).push(o);return m},{}):0;
@@ -233,10 +241,13 @@ function browse(){
   $('#mclear').onclick=function(){clear();land();$('.blank',bar).focus({preventScroll:true})};
   $('#mq').onclick=function(){i.value='';choose('q','',true);$('.blank',bar).focus({preventScroll:true})};
   $('#by').onclick=function(){st.by=st.by?'':'date';ex={};draw()};
+  $('#res').addEventListener('click',function(e){var l=e.target.closest('.row h3 a');if(l){last.at=[l.getAttribute('href'),Math.round(l.getBoundingClientRect().top)];sess('wp-search',last)}},true);
   $('#res').addEventListener('click',function(e){var m=e.target.closest('[data-more]'),t=e.target.closest('[data-type]');
     if(m){var k=m.dataset.more,n=$$('.row',m.closest('.group')).length;ex[k]=(ex[k]||0)+30;draw();var a=$$('#res [data-k="'+k+'"] .row h3 a')[n];if(a)a.focus({preventScroll:true})}
     else if(t)choose('type',[t.dataset.type],true)});
+  var spot=same&&back&&last.at;
   sync();draw();
+  if(spot){var put=function(){var l=$('#res a[href="'+spot[0]+'"]');if(l){scrollTo({top:l.getBoundingClientRect().top+scrollY-spot[1],behavior:'instant'});return scrollY}},y0=put();if(document.fonts)document.fonts.ready.then(function(){if(scrollY===y0)put()})}
   addEventListener('resize',snug);if(document.fonts)document.fonts.ready.then(snug);
 }
 
@@ -245,10 +256,12 @@ function listing(){
   var o=byId[q.get('id')],m=$('#one');
   if(!o){m.innerHTML='<div class="empty"><h2>We can\u2019t find that one.</h2><p>It may have been taken off the list.</p><a class="link" href="browse.html">Browse everything</a></div>';return}
   document.title=o.t+' | Wake Pathways';
+  var from=came(),was=sess('wp-search')||{};sess('wp-from',from);var n=was.u===from?was.n:0;
   var like=o.in[0]||'anything',k=mine().indexOf(o.id)>=0,past=(o.close||o.on)&&!live(o),tip=o.tip;
-  var F=[['Who',o.who],['When',o.when],o.close?['Closes',full(o.close)+(past?'. This date has passed':', '+left(o).replace('Closes ','')) ]:0,[o.k==='Scholarships'?'Worth':/^Paid/.test(o.cost)?'Pay':'Cost',o.cost],['Where',WIDE[o.town]?{Countywide:'All over Wake County','Across NC':'Across North Carolina',National:'Open nationwide',Online:'Online'}[o.town]:o.town]].filter(Boolean);
-  m.innerHTML='<a class="link back" href="browse.html?type='+encodeURIComponent(o.k)+'">All '+o.k.toLowerCase()+'</a><div class="one"><div><h1>'+nice(o.t)+'</h1>'+(o.org&&o.org!==o.t?'<p class="org">'+nice(o.org)+'</p>':'')+'<p class="sum">'+nice(o.sum)+'</p><dl class="facts">'+F.map(function(f){return'<div><dt>'+f[0]+'</dt><dd>'+nice(f[1])+'</dd></div>'}).join('')+(tip?'<div><dt>Know first</dt><dd>'+nice(tip)+'</dd></div>':'')+'</dl><div class="acts"><a class="btn" href="'+esc(o.url)+'" target="_blank" rel="noopener">Go to the official page</a><button class="btn line" data-keep="'+o.id+'" aria-pressed="'+k+'">'+(k?'On your list':'Add to my list')+'</button>'+(live(o)?'<button class="btn line" data-ics="'+o.id+'">Add to my calendar</button>':'')+'</div><p class="note">We last checked this on '+full(o.ck)+'. Dates and rules change, so read the official page before you apply. <a class="link" href="mailto:wakepathways@gmail.com?subject='+encodeURIComponent('Something is off: '+o.t)+'">Tell us if something is wrong</a></p></div><figure class="shot"><img src="img/'+like+'-700.webp" srcset="img/'+like+'-700.webp 700w, img/'+like+'-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="'+ALT[like]+'"></figure></div>';
+  var F=[['Who',o.who],['When',o.when],o.close?['Closes',full(o.close)+(past?'. This date has passed':', '+left(o).replace('Closes ','')) ]:0,[o.k==='Scholarships'?'Worth':/^(Paid|Pays|Unpaid|Pay not)\b/.test(o.cost)?'Pay':'Cost',o.cost],['Where',WIDE[o.town]?{Countywide:'All over Wake County','Across NC':'Across North Carolina',National:'Open nationwide',Online:'Online'}[o.town]:o.town]].filter(Boolean);
+  m.innerHTML=(from?'<a class="link back" data-back href="browse.html'+esc(from)+'">Back to your '+(n>1?n+' results':n?'result':'results')+'</a>':'<a class="link back" href="browse.html?type='+encodeURIComponent(o.k)+'">All '+o.k.toLowerCase()+'</a>')+'<div class="one"><div><h1>'+nice(o.t)+'</h1>'+(o.org&&o.org!==o.t?'<p class="org">'+nice(o.org)+'</p>':'')+'<p class="sum">'+nice(o.sum)+'</p><dl class="facts">'+F.map(function(f){return'<div><dt>'+f[0]+'</dt><dd>'+nice(f[1])+'</dd></div>'}).join('')+(tip?'<div><dt>Know first</dt><dd>'+nice(tip)+'</dd></div>':'')+'</dl><div class="acts"><a class="btn" href="'+esc(o.url)+'" target="_blank" rel="noopener">Go to the official page</a><button class="btn line" data-keep="'+o.id+'" aria-pressed="'+k+'">'+(k?'On your list':'Add to my list')+'</button>'+(live(o)?'<button class="btn line" data-ics="'+o.id+'">Add to my calendar</button>':'')+'</div><p class="note">We last checked this on '+full(o.ck)+'. Dates and rules change, so read the official page before you apply. <a class="link" href="mailto:wakepathways@gmail.com?subject='+encodeURIComponent('Something is off: '+o.t)+'">Tell us if something is wrong</a></p></div><figure class="shot"><img src="img/'+like+'-700.webp" srcset="img/'+like+'-700.webp 700w, img/'+like+'-1200.webp 1200w" sizes="(max-width:820px) 92vw, 36vw" alt="'+ALT[like]+'"></figure></div>';
   var sim=D.filter(function(x){return x!==o}).map(function(x){var s=(x.k===o.k?2:0)+(x.town===o.town?1.5:0)+x.in.filter(function(i){return o.in.indexOf(i)>=0}).length*1.6+(x.g[0]<=o.g[1]&&o.g[0]<=x.g[1]?1:0)+(x.pin?.6:0)-(over(x)?9:0);return[s,x]}).sort(function(a,b){return b[0]-a[0]}).slice(0,4);
+  var bk=$('[data-back]',m);if(bk)bk.onclick=function(){sess('wp-back',1)};
   $('#more').innerHTML='<h2>You might also like</h2><ul class="rows">'+sim.map(function(x){return row(x[1])}).join('')+'</ul>';
 }
 
@@ -277,6 +290,7 @@ var top=$('.top'),on=function(){top.classList.toggle('solid',scrollY>6)};on();ad
 var sh=$('.sheet'),mb=$('.menu-b');
 if(sh){var tog=function(v){sh.classList.toggle('open',v);sh.inert=!v;mb.setAttribute('aria-expanded',v);document.documentElement.style.overflow=v?'hidden':'';(v?$('button',sh):mb).focus({preventScroll:true})};sh.inert=true;mb.onclick=function(){tog(true)};$('button',sh).onclick=function(){tog(false)};sh.addEventListener('click',function(e){if(e.target.closest('a'))tog(false)});addEventListener('keydown',function(e){if(e.key==='Escape'&&sh.classList.contains('open'))tog(false)})}
 paintCount();
+(function(){var u=(sess('wp-search')||{}).u;if(u&&document.body.dataset.page!=='browse')$$('header a[href="browse.html"],.nav a[href="browse.html"],.sheet a[href="browse.html"],footer a[href="browse.html"]').forEach(function(x){x.setAttribute('href','browse.html'+u)})})();
 ({home:home,browse:browse,listing:listing,list:listPage,suggest:suggest}[document.body.dataset.page]||function(){})();
 $$('[data-total]').forEach(function(e){e.textContent=D.length});
 })();
